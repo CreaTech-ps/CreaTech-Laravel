@@ -1,0 +1,9 @@
+@font-face {
+    font-family: 'Expo Arabic Book';
+    src: url('ExpoArabic-Book.woff2') format('woff2'),
+        url('ExpoArabic-Book.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
