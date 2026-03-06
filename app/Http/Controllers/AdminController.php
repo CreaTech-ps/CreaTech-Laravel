@@ -8,6 +8,7 @@ use App\Models\Work;
 use App\Models\Section;
 use App\Models\ContactRequest;
 use App\Models\Setting;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
@@ -80,6 +81,7 @@ class AdminController extends Controller
         }
 
         Service::create($data);
+        Cache::forget('services.active');
 
         return redirect()->route('admin.services')->with('success', 'تم إضافة الخدمة بنجاح');
     }
@@ -124,6 +126,7 @@ class AdminController extends Controller
         }
 
         $service->update($data);
+        Cache::forget('services.active');
 
         return redirect()->route('admin.services')->with('success', 'تم تحديث الخدمة بنجاح');
     }
@@ -135,6 +138,7 @@ class AdminController extends Controller
             Storage::disk('public')->delete($service->image);
         }
         $service->delete();
+        Cache::forget('services.active');
 
         return redirect()->route('admin.services')->with('success', 'تم حذف الخدمة بنجاح');
     }
@@ -172,6 +176,7 @@ class AdminController extends Controller
         $data['order'] = $data['order'] ?? 0;
 
         Section::create($data);
+        Cache::forget('sections.with_works');
 
         return redirect()->route('admin.sections')->with('success', 'تم إضافة القسم بنجاح');
     }
@@ -205,6 +210,7 @@ class AdminController extends Controller
         $data['order'] = $data['order'] ?? 0;
 
         $section->update($data);
+        Cache::forget('sections.with_works');
 
         return redirect()->route('admin.sections')->with('success', 'تم تحديث القسم بنجاح');
     }
@@ -215,6 +221,7 @@ class AdminController extends Controller
         // Set all works in this section to null
         Work::where('section_id', $section->id)->update(['section_id' => null]);
         $section->delete();
+        Cache::forget('sections.with_works');
 
         return redirect()->route('admin.sections')->with('success', 'تم حذف القسم بنجاح');
     }
@@ -263,6 +270,8 @@ class AdminController extends Controller
         }
 
         Work::create($data);
+        Cache::forget('sections.with_works');
+        Cache::forget('works.active');
 
         return redirect()->route('admin.works')->with('success', 'تم إضافة العمل بنجاح');
     }
@@ -310,6 +319,8 @@ class AdminController extends Controller
         }
 
         $work->update($data);
+        Cache::forget('sections.with_works');
+        Cache::forget('works.active');
 
         return redirect()->route('admin.works')->with('success', 'تم تحديث العمل بنجاح');
     }
@@ -321,6 +332,8 @@ class AdminController extends Controller
             Storage::disk('public')->delete($work->image);
         }
         $work->delete();
+        Cache::forget('sections.with_works');
+        Cache::forget('works.active');
 
         return redirect()->route('admin.works')->with('success', 'تم حذف العمل بنجاح');
     }

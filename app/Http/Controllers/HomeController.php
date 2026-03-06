@@ -2,39 +2,38 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\Setting;
-use App\Models\Service;
-use App\Models\Work;
-use App\Models\Section;
+use App\Http\Requests\StoreContactRequest;
 use App\Models\ContactRequest;
-use Illuminate\Support\Facades\Validator;
+use App\Models\Section;
+use App\Models\Service;
+use App\Models\Setting;
+use App\Models\Work;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Cache;
 
 class HomeController extends Controller
 {
+    private const CACHE_TTL = 3600;
+
     /**
      * Display the home page
      */
     public function index()
     {
-      
-        // Get settings by groups
-        $homeSettings = Setting::getByGroup('home');
-        $bannerSettings = Setting::getByGroup('banner');
-        // dd($bannerSettings);
-        // Get FAQ - can be stored as JSON array in settings
-        $faqJson = Setting::getValue('faq_items', '[]');
+        $homeSettings = Cache::remember('settings.home', self::CACHE_TTL, fn () => Setting::getByGroup('home')->all());
+        $bannerSettings = Cache::remember('settings.banner', self::CACHE_TTL, fn () => Setting::getByGroup('banner')->all());
+        $faqJson = Setting::getCachedValue('faq_items', '[]');
         $faqs = json_decode($faqJson, true) ?? [];
-        
-        // Get active services and works
-        $services = Service::getActive();
-        // dd($services);
-        $works = Work::getActive();
-        // Get active sections with their works
-        $sections = Section::with(['works' => function($query) {
-            $query->where('is_active', true)->orderBy('order');
-        }])->where('is_active', true)->orderBy('order')->get();
-        // dd($services, $works);
+
+        $services = Cache::remember('services.active', self::CACHE_TTL, fn () => Service::getActive());
+        $sections = Cache::remember('sections.with_works', self::CACHE_TTL, function () {
+            return Section::with(['works' => function ($query) {
+                $query->where('is_active', true)->orderBy('order');
+            }])->where('is_active', true)->orderBy('order')->get();
+        });
+        $works = Cache::remember('works.active', self::CACHE_TTL, fn () => Work::getActive());
+
         return view('index', compact('homeSettings', 'bannerSettings', 'faqs', 'services', 'works', 'sections'));
     }
 
@@ -43,34 +42,20 @@ class HomeController extends Controller
      */
     public function works()
     {
-        // Get active sections with their works
-        $sections = Section::with(['works' => function($query) {
-            $query->where('is_active', true)->orderBy('order');
-        }])->where('is_active', true)->orderBy('order')->get();
-        
+        $sections = Cache::remember('sections.with_works', self::CACHE_TTL, function () {
+            return Section::with(['works' => function ($query) {
+                $query->where('is_active', true)->orderBy('order');
+            }])->where('is_active', true)->orderBy('order')->get();
+        });
+
         return view('works', compact('sections'));
     }
 
     /**
      * Store contact request
      */
-    public function storeContact(Request $request)
+    public function storeContact(StoreContactRequest $request): JsonResponse|RedirectResponse
     {
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255',
-            'phone' => 'nullable|string|max:20',
-            'company' => 'nullable|string|max:255',
-            'message' => 'required|string',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'errors' => $validator->errors()
-            ], 422);
-        }
-
         $contactRequest = ContactRequest::create([
             'name' => $request->name,
             'email' => $request->email,
@@ -80,10 +65,14 @@ class HomeController extends Controller
             'status' => 'new',
         ]);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'تم إرسال رسالتك بنجاح. سنتواصل معك قريباً.',
-            'data' => $contactRequest
-        ]);
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'تم إرسال رسالتك بنجاح. سنتواصل معك قريباً.',
+                'data' => $contactRequest,
+            ]);
+        }
+
+        return redirect()->back()->with('success', 'تم إرسال رسالتك بنجاح. سنتواصل معك قريباً.');
     }
 }

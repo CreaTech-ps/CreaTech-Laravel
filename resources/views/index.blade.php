@@ -1,19 +1,9 @@
 @extends('layout')
 
-@section('content')
-@php
-    $socialSettings = \App\Models\Setting::getByGroup('social');
-    $whatsappNumber = $socialSettings['whatsapp'] ?? '';
-    // تنظيف الرقم من أي رموز غير ضرورية
-    $whatsappNumber = preg_replace('/[^0-9]/', '', $whatsappNumber);
-    // إضافة رمز الدولة إذا لم يكن موجوداً (افتراضي: السعودية 966)
-    if (!empty($whatsappNumber) && !str_starts_with($whatsappNumber, '972') && !str_starts_with($whatsappNumber, '1')) {
-    $whatsappNumber = '972' . ltrim($whatsappNumber, '0');
-    }
-    $whatsappMessage = urlencode(' مرحبا انا مهتم بالخدمة واريد مزيد من التفاصيل ');
-    $whatsappUrl = !empty($whatsappNumber) ? "https://wa.me/{$whatsappNumber}?text={$whatsappMessage}" : '#';
-@endphp
+@section('title', 'CreaTech - للحلول الإبداعية الذكية')
+@section('meta_description', 'نحول الأفكار إلى حلول برمجية وتصميمية مبتكرة تعكس هوية علامتك التجارية. تطوير مواقع وتطبيقات، هوية بصرية، وتصوير احترافي - CreaTech.')
 
+@section('content')
 <main class="relative overflow-x-hidden">
   <div class="fixed inset-0 pointer-events-none z-0">
     <div class="absolute top-[10%] left-[5%] w-[400px] h-[400px] bg-primary/5 dark:bg-primary/10 rounded-full blur-[100px] animate-blob"></div>
@@ -224,12 +214,14 @@
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        @php $workItemIndex = 0; @endphp
+        @php $workItemIndex = 0; $totalWorksCount = 0; @endphp
         @foreach($sections as $section)
-        @foreach($section->works as $work)
+          @foreach($section->works as $work)
+            @php $totalWorksCount++; $workItemIndex++; @endphp
         <div
-          x-show="(selected === 'all' || selected === '{{ $section->name }}') && $el.getAttribute('data-index') <= limit"
-          data-index="{{ ++$workItemIndex }}"
+          x-show="selected === 'all' ? ($el.getAttribute('data-index') <= limit) : ($el.getAttribute('data-section') === selected)"
+          data-index="{{ $workItemIndex }}"
+          data-section="{{ $section->name }}"
           class="portfolio-item group relative overflow-hidden rounded-[2rem] aspect-[4/5] shadow-xl bg-slate-200 transition-all duration-500"
           x-transition:enter="transition ease-out duration-300"
           x-transition:enter-start="opacity-0 transform scale-90"
@@ -252,11 +244,11 @@
             </a>
           </div>
         </div>
-        @endforeach
+          @endforeach
         @endforeach
       </div>
 
-      <div class="mt-20 text-center" x-show="limit < {{ $workItemIndex }}">
+      <div class="mt-20 text-center" x-show="selected === 'all' && limit < {{ $totalWorksCount }}">
         <button
           @click="limit += 3"
           class="group inline-flex items-center gap-4 px-12 py-5 rounded-full border-2 border-primary/10 dark:border-white/10 text-primary dark:text-white font-bold hover:bg-primary hover:text-white transition-all">
@@ -321,11 +313,8 @@
               </div>
             </div>
           </div>
-          <div class="flex gap-5 flex items-center justify-center" style="MARGIN-TOP: 64PX;">
-            @php
-            $socialSettings = \App\Models\Setting::getByGroup('social');
-            @endphp
-            @if(!empty($socialSettings['linkedin']))
+          <div class="flex gap-5 flex items-center justify-center" style="margin-top: 64px;">
+            @if(!empty($socialSettings['linkedin'] ?? null))
             <a class="w-12 h-12 bg-card-dark border border-border-dark rounded-xl flex items-center justify-center hover:bg-secondary hover:text-primary transition-all text-sm font-bold shadow-lg"
               href="{{$socialSettings['linkedin']}}">In</a>
             @endif
@@ -360,6 +349,20 @@
           </div>
         </div>
         <div class="relative">
+          @if(session('success'))
+            <div class="mb-6 p-4 rounded-xl bg-secondary/10 border border-secondary/30 text-secondary font-bold text-center">
+              {{ session('success') }}
+            </div>
+          @endif
+          @if($errors->any())
+            <div class="mb-6 p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm">
+              <ul class="list-disc list-inside space-y-1">
+                @foreach($errors->all() as $error)
+                  <li>{{ $error }}</li>
+                @endforeach
+              </ul>
+            </div>
+          @endif
           <div
             class="relative bg-white dark:bg-card-dark p-10 md:p-14 rounded-[2.5rem] border border-border-light dark:border-border-dark shadow-2xl">
             <form class="space-y-6" action="{{ route('contact.store') }}" method="POST">
@@ -370,33 +373,41 @@
                     class="text-sm font-bold text-slate-600 dark:text-slate-300">الاسم</label>
                   <input
                     class="w-full bg-slate-50 dark:bg-background-dark border border-slate-200 dark:border-border-dark rounded-xl px-5 py-4 focus:ring-2 focus:ring-secondary focus:border-transparent outline-none transition-all dark:text-white"
-                    name="name" placeholder="عبدالله علي" type="text" />
+                    name="name" value="{{ old('name') }}" placeholder="عبدالله علي" type="text" required />
                 </div>
                 <div class="space-y-2">
                   <label
                     class="text-sm font-bold text-slate-600 dark:text-slate-300">البريد</label>
                   <input
                     class="w-full bg-slate-50 dark:bg-background-dark border border-slate-200 dark:border-border-dark rounded-xl px-5 py-4 focus:ring-2 focus:ring-secondary focus:border-transparent outline-none transition-all dark:text-white"
-                    name="email" placeholder="example@mail.com" type="email" />
+                    name="email" value="{{ old('email') }}" placeholder="example@mail.com" type="email" required />
                 </div>
               </div>
               <div class="space-y-2">
                 <label class="text-sm font-bold text-slate-600 dark:text-slate-300">الخدمة
                   المطلوبة</label>
                 <select
+                  name="company"
                   class="w-full bg-slate-50 dark:bg-background-dark border border-slate-200 dark:border-border-dark rounded-xl px-5 py-4 focus:ring-2 focus:ring-secondary focus:border-transparent outline-none transition-all dark:text-white">
-                  <option>تطوير برمجيات</option>
-                  <option>هوية بصرية</option>
-                  <option>تصوير احترافي</option>
-                  <option>أخرى</option>
+                  <option value="">اختر الخدمة</option>
+                  @foreach($services as $service)
+                    <option value="{{ $service->title }}" {{ old('company') === $service->title ? 'selected' : '' }}>{{ $service->title }}</option>
+                  @endforeach
+                  <option value="أخرى" {{ old('company') === 'أخرى' ? 'selected' : '' }}>أخرى</option>
                 </select>
+              </div>
+              <div class="space-y-2">
+                <label class="text-sm font-bold text-slate-600 dark:text-slate-300">رقم الهاتف</label>
+                <input
+                  class="w-full bg-slate-50 dark:bg-background-dark border border-slate-200 dark:border-border-dark rounded-xl px-5 py-4 focus:ring-2 focus:ring-secondary focus:border-transparent outline-none transition-all dark:text-white"
+                  name="phone" value="{{ old('phone') }}" placeholder="05xxxxxxxx" type="tel" />
               </div>
               <div class="space-y-2">
                 <label class="text-sm font-bold text-slate-600 dark:text-slate-300">تفاصيل
                   المشروع</label>
                 <textarea
                   class="w-full bg-slate-50 dark:bg-background-dark border border-slate-200 dark:border-border-dark rounded-xl px-5 py-4 focus:ring-2 focus:ring-secondary focus:border-transparent outline-none transition-all resize-none dark:text-white"
-                  name="message" placeholder="اشرح لنا فكرتك باختصار..." rows="4"></textarea>
+                  name="message" placeholder="اشرح لنا فكرتك باختصار..." rows="4" required>{{ old('message') }}</textarea>
               </div>
               <button
                 class="w-full bg-primary text-white font-bold py-5 rounded-xl hover:bg-primary/90 transition-all shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98]"

@@ -1,5 +1,8 @@
 @extends('layout')
 
+@section('title', 'أعمالنا - CreaTech')
+@section('meta_description', 'معرض أعمال CreaTech في التطوير البرمجي، الهوية البصرية، والتصوير الاحترافي.')
+
 @section('content')
 
   <!-- end nav-->

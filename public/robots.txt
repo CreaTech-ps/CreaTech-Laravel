@@ -1,2 +1,6 @@
 User-agent: *
-Disallow:
+Disallow: /admin
+Allow: /
+
+# Sitemap (استبدل النطاق بنطاقك الفعلي)
+Sitemap: https://createch.ps/sitemap.xml

@@ -4,12 +4,28 @@
 <head>
   <meta charset="utf-8" />
   <meta content="width=device-width, initial-scale=1.0" name="viewport" />
-  <title>Createch</title>
+  <title>@yield('title', $metaTitle ?? 'CreaTech - للحلول الإبداعية الذكية')</title>
+  <meta name="description" content="@yield('meta_description', $metaDescription ?? 'نحول الأفكار إلى حلول برمجية وتصميمية مبتكرة. تطوير مواقع وتطبيقات، هوية بصرية، وتصوير احترافي - CreaTech فلسطين.')">
+  <meta name="keywords" content="@yield('meta_keywords', $metaKeywords ?? 'CreaTech، تطوير مواقع، هوية بصرية، تصوير، برمجة، فلسطين، createch.ps')">
+  <link rel="canonical" href="{{ url()->current() }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CreaTech">
+  <meta property="og:title" content="@yield('title', $metaTitle ?? 'CreaTech - للحلول الإبداعية الذكية')">
+  <meta property="og:description" content="@yield('meta_description', $metaDescription ?? 'نحول الأفكار إلى حلول برمجية وتصميمية مبتكرة - CreaTech.')">
+  <meta property="og:url" content="{{ url()->current() }}">
+  <meta property="og:image" content="{{ $metaImage ?? asset('assets/img/og-default.jpg') }}">
+  <meta property="og:locale" content="ar_PS">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="@yield('title', $metaTitle ?? 'CreaTech')">
+  <meta name="twitter:description" content="@yield('meta_description', $metaDescription ?? 'نحول الأفكار إلى حلول برمجية وتصميمية مبتكرة - CreaTech.')">
+  <meta name="twitter:image" content="{{ $metaImage ?? asset('assets/img/og-default.jpg') }}">
   <link rel="icon" type="image/x-icon" href="{{ asset('logo_white.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  @stack('meta')
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
 <style>
     [x-cloak] { display: none !important; }
@@ -205,21 +221,39 @@
   @stack('scripts')
   @stack('styles')
 
-  <!-- WhatsApp Floating Button -->
-  @php
-                      $socialSettings = \App\Models\Setting::getByGroup('social');
-  $whatsappNumber = $socialSettings['whatsapp'] ?? '';
-  // تنظيف الرقم من أي رموز غير ضرورية
-  $whatsappNumber = preg_replace('/[^0-9]/', '', $whatsappNumber);
-  // إضافة رمز الدولة إذا لم يكن موجوداً (افتراضي: السعودية 966)
-  if (!empty($whatsappNumber) && !str_starts_with($whatsappNumber, '972') && !str_starts_with($whatsappNumber, '1')) {
-  $whatsappNumber = '966' . ltrim($whatsappNumber, '0');
+  <!-- JSON-LD Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "CreaTech",
+    "url": "{{ config('app.url') }}",
+    "logo": "{{ asset('assets/img/logo.webp') }}",
+    "description": "{{ $metaDescription ?? 'نحول الأفكار إلى حلول برمجية وتصميمية مبتكرة - CreaTech.' }}",
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "contactType": "customer service",
+      "email": "info@createch.ps",
+      "availableLanguage": "Arabic"
+    }
   }
-$whatsappMessage = urlencode(' مرحبا انا مهتم بالخدمة واريد مزيد من التفاصيل ');
-$whatsappUrl = !empty($whatsappNumber) ? "https://wa.me/{$whatsappNumber}?text={$whatsappMessage}" : '#';
-  @endphp
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "CreaTech",
+    "url": "{{ config('app.url') }}",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": "{{ url('/') }}",
+      "query-input": "required name=q"
+    }
+  }
+  </script>
 
-  @if(!empty($whatsappNumber))
+  <!-- WhatsApp Floating Button -->
+  @if(!empty($whatsappNumber ?? null))
   <a href="{{ $whatsappUrl }}"
     target="_blank"
     rel="noopener noreferrer"
